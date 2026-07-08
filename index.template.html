@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Basecamp — Host Kit</title>
+<style>
+  /* Self-hosted brand fonts */
+  @font-face { font-family: 'Candal'; src: url('fonts/Candal-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: 'Manrope'; src: url('fonts/Manrope-Regular.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: 'Manrope'; src: url('fonts/Manrope-Medium.ttf') format('truetype'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: 'Manrope'; src: url('fonts/Manrope-Bold.ttf') format('truetype'); font-weight: 600 900; font-display: swap; }
+
+  :root {
+    /* Brand palette, softened for chrome (matches marketing plan) */
+    --bg: #F7F2EA;
+    --card: #FFFFFF;
+    --ink: #1B2A4A;
+    --ink-soft: #54637A;
+    --ink-faint: #8C99AC;
+    --line: #E7DECF;
+    --line-soft: #F0E8DA;
+
+    /* Accent swaps per tab */
+    --accent: #EF7B4B;
+    --accent-ink: #C0551F;
+    --accent-soft: #FBE4D8;
+
+    --radius: 16px;
+    --radius-lg: 22px;
+    --shadow: 0 1px 2px rgba(27,42,74,.04), 0 12px 30px rgba(27,42,74,.07);
+    --shadow-soft: 0 1px 2px rgba(27,42,74,.04), 0 6px 18px rgba(27,42,74,.05);
+    --maxw: 1140px;
+    --topbar: 66px;
+  }
+  /* Event Kit accent = blue */
+  body[data-tab="event"] {
+    --accent: #3E9AD6;
+    --accent-ink: #1E6FA8;
+    --accent-soft: #DCEEFB;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.65;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  a { color: var(--accent-ink); text-decoration: none; border-bottom: 1.5px solid var(--accent-soft); transition: border-color .15s, color .15s; }
+  a:hover { border-color: var(--accent); }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(247,242,234,.86); backdrop-filter: saturate(1.4) blur(12px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-inner {
+    max-width: var(--maxw); margin: 0 auto; height: var(--topbar);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 0 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand .logo-img { height: 34px; width: auto; display: block; }
+  .brand .kicker { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); border-left: 1px solid var(--line); padding-left: 14px; }
+
+  .tabs { display: flex; gap: 6px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px; box-shadow: var(--shadow-soft); }
+  .tab {
+    appearance: none; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 700;
+    color: var(--ink-soft); padding: 9px 20px; border-radius: 999px; border: none; background: transparent;
+    transition: color .15s, background .2s; white-space: nowrap;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: #fff; background: var(--accent); box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--accent) 60%, transparent); }
+
+  /* ---------- Layout ---------- */
+  .layout { max-width: var(--maxw); margin: 0 auto; padding: 0 28px; display: grid; grid-template-columns: 232px 1fr; gap: 56px; align-items: start; }
+
+  /* ---------- Side nav ---------- */
+  .sidenav { position: sticky; top: calc(var(--topbar) + 34px); padding-top: 54px; }
+  .sidenav .nav-label { font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 14px; padding-left: 14px; }
+  .toc { list-style: none; display: flex; flex-direction: column; gap: 1px; border-left: 2px solid var(--line); }
+  .toc a {
+    display: block; font-size: 13.5px; font-weight: 600; color: var(--ink-soft);
+    padding: 7px 14px; margin-left: -2px; border-left: 2px solid transparent; border-bottom: none;
+    transition: color .15s, border-color .15s;
+  }
+  .toc a:hover { color: var(--ink); }
+  .toc a.active { color: var(--accent-ink); border-left-color: var(--accent); font-weight: 700; }
+
+  /* ---------- Content ---------- */
+  .content { padding: 54px 0 120px; min-width: 0; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .doc-title { font-family: 'Candal', serif; font-size: 40px; line-height: 1.08; letter-spacing: -.5px; color: var(--ink); }
+  .doc-sub { margin-top: 14px; font-size: 17px; color: var(--ink-soft); max-width: 60ch; font-weight: 500; }
+  .intro-list { margin: 22px 0 8px; max-width: 62ch; }
+  .intro-list li { list-style: none; position: relative; padding-left: 26px; margin-bottom: 8px; color: var(--ink-soft); font-weight: 500; }
+  .intro-list li::before { content: ""; position: absolute; left: 4px; top: 11px; width: 8px; height: 8px; border-radius: 3px; background: var(--accent); }
+
+  section.sec { scroll-margin-top: calc(var(--topbar) + 24px); padding-top: 58px; }
+  .sec-head { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  .sec-num { flex: none; font-family: 'Candal', serif; font-size: 15px; color: #fff; background: var(--accent); width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; box-shadow: var(--shadow-soft); }
+  .sec-head h2 { font-family: 'Candal', serif; font-weight: 400; font-size: 26px; line-height: 1.15; letter-spacing: -.3px; color: var(--ink); }
+
+  .sec p { margin-bottom: 14px; color: var(--ink-soft); }
+  .sec h3 { font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ink); margin: 26px 0 12px; }
+  .sec ul.body-list { list-style: none; margin-bottom: 14px; }
+  .sec ul.body-list li { position: relative; padding-left: 24px; margin-bottom: 10px; color: var(--ink-soft); }
+  .sec ul.body-list li::before { content: ""; position: absolute; left: 3px; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+  .sec ul.body-list li strong, .sec p strong { color: var(--ink); font-weight: 700; }
+  .sec ol.body-list { margin: 0 0 14px 20px; color: var(--ink-soft); }
+  .sec ol.body-list li { margin-bottom: 9px; padding-left: 4px; }
+  .sec ol.body-list li strong { color: var(--ink); }
+  .sub-bullets { margin: 8px 0 4px 8px; }
+  .sub-bullets li { padding-left: 22px; }
+  .sub-bullets li::before { top: 11px; background: var(--ink-faint) !important; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .88em; background: var(--line-soft); color: var(--accent-ink); padding: 2px 6px; border-radius: 6px; }
+
+  /* Cards */
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; box-shadow: var(--shadow-soft); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 4px 0 8px; }
+  .card .card-title { font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 14px; color: var(--ink); display: flex; align-items: center; gap: 8px; }
+  .card .card-title .pip { width: 9px; height: 9px; border-radius: 3px; background: var(--accent); }
+
+  /* Callout */
+  .callout { background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-left: 4px solid var(--accent); border-radius: 14px; padding: 18px 22px; margin: 18px 0; }
+  .callout .co-title { font-weight: 800; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+  .callout p { color: var(--ink-soft); margin-bottom: 8px; }
+  .callout p:last-child { margin-bottom: 0; }
+
+  /* Quote / boilerplate */
+  .quote { position: relative; background: #fff; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); border-radius: 14px; padding: 20px 24px; margin: 14px 0 6px; color: var(--ink); font-size: 15.5px; }
+  .quote .q-tag { position: absolute; top: -10px; left: 18px; background: var(--accent); color: #fff; font-size: 10.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+  .copy-btn { margin-top: 14px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: var(--accent); color: #fff; border: none; padding: 8px 14px; border-radius: 8px; transition: transform .12s, filter .12s; }
+  .copy-btn:hover { filter: brightness(1.05); transform: translateY(-1px); }
+
+  /* Do / Don't */
+  .dd-title { display: flex; align-items: center; gap: 8px; font-weight: 800; margin-bottom: 12px; font-size: 14px; }
+  .dd-title .mk { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font-size: 13px; font-weight: 900; }
+  .do .mk { background: #E3F3EA; color: #2F9464; }
+  .dont .mk { background: #F3E4E0; color: #C0551F; }
+  .dd-list { list-style: none; }
+  .dd-list li { position: relative; padding-left: 22px; margin-bottom: 9px; color: var(--ink-soft); font-size: 14.5px; }
+  .dd-list li::before { content: ""; position: absolute; left: 4px; top: 9px; width: 6px; height: 6px; border-radius: 50%; }
+  .do .dd-list li::before { background: #2F9464; }
+  .dont .dd-list li::before { background: #C97A5F; }
+
+  /* Table */
+  .tbl-wrap { overflow-x: auto; margin: 6px 0 4px; border: 1px solid var(--line); border-radius: 14px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+  th, td { text-align: left; padding: 13px 18px; border-bottom: 1px solid var(--line-soft); }
+  th { background: var(--accent-soft); color: var(--ink); font-weight: 800; font-size: 12px; letter-spacing: .05em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: none; }
+  td:first-child { font-weight: 700; color: var(--ink); }
+
+  /* Checklists */
+  .checklist { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .checklist li { margin: 0; }
+  .checklist label { display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; border-radius: 11px; cursor: pointer; transition: background .12s; color: var(--ink-soft); font-weight: 500; font-size: 15px; }
+  .checklist label:hover { background: #fff; }
+  .checklist input { display: none; }
+  .checklist .box { flex: none; margin-top: 1px; width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; transition: .15s; }
+  .checklist .box::after { content: "✓"; font-size: 12px; font-weight: 900; color: #fff; opacity: 0; transition: opacity .12s; }
+  .checklist input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .checklist input:checked + .box::after { opacity: 1; }
+  .checklist input:checked ~ .txt { color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--ink-faint); }
+  .cl-group { margin-bottom: 10px; }
+  .cl-group .cl-label { font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--accent-ink); margin: 16px 0 4px 14px; }
+
+  /* Swatches */
+  .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 6px 0 10px; }
+  .swatch { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; cursor: pointer; transition: transform .12s, box-shadow .12s; box-shadow: var(--shadow-soft); }
+  .swatch:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+  .swatch .chip { height: 68px; }
+  .swatch .meta { padding: 10px 12px; }
+  .swatch .nm { font-weight: 700; font-size: 13px; color: var(--ink); }
+  .swatch .hx { font-family: ui-monospace, monospace; font-size: 12px; color: var(--ink-faint); margin-top: 2px; letter-spacing: .02em; }
+  .swatch .hx .cp { float: right; font-family: 'Manrope'; font-weight: 700; color: var(--accent-ink); opacity: 0; transition: opacity .12s; }
+  .swatch:hover .hx .cp { opacity: 1; }
+
+  /* Logo demo tiles */
+  .logo-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 10px; }
+  .logo-tile { border-radius: 14px; height: 120px; display: grid; place-items: center; border: 1px solid var(--line); padding: 22px 28px; }
+  .logo-tile.light { background: var(--bg); }
+  .logo-tile.dark { background: var(--ink); border-color: var(--ink); }
+  .logo-tile img { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+  .fig-note { font-size: 14px; color: var(--ink-soft); }
+
+  /* Download grids */
+  .dl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 8px 0 6px; }
+  .dl { display: flex; align-items: center; gap: 14px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: #fff; box-shadow: var(--shadow-soft); text-decoration: none; border-bottom: 1px solid var(--line); transition: transform .12s, box-shadow .12s, border-color .12s; }
+  .dl:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .dl .dl-prev { flex: none; width: 68px; height: 48px; border-radius: 9px; display: grid; place-items: center; padding: 8px; border: 1px solid var(--line-soft); }
+  .dl .dl-prev.light { background: var(--bg); }
+  .dl .dl-prev.dark { background: var(--ink); border-color: var(--ink); }
+  .dl .dl-prev img { max-width: 100%; max-height: 100%; }
+  .dl .dl-meta { min-width: 0; }
+  .dl .dl-name { font-weight: 700; font-size: 14px; color: var(--ink); }
+  .dl .dl-file { font-size: 11.5px; color: var(--ink-faint); font-family: ui-monospace, monospace; margin-top: 2px; }
+  .dl .dl-icon { margin-left: auto; flex: none; color: var(--accent-ink); font-weight: 800; font-size: 18px; }
+  .dl-fonts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 8px 0 6px; }
+  .dl-font { border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; background: #fff; box-shadow: var(--shadow-soft); text-decoration: none; display: block; border-bottom: 1px solid var(--line); transition: transform .12s, box-shadow .12s, border-color .12s; }
+  .dl-font:hover { transform: translateY(-2px); box-shadow: var(--shadow); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  .dl-font .df-spec { font-size: 24px; color: var(--ink); line-height: 1; }
+  .dl-font .df-row { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .dl-font .df-name { font-weight: 700; font-size: 13.5px; color: var(--ink); }
+  .dl-font .df-file { font-size: 11px; color: var(--ink-faint); font-family: ui-monospace, monospace; }
+  .dl-font .df-icon { color: var(--accent-ink); font-weight: 800; }
+
+  /* Font specimens */
+  .specimen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 10px; }
+  .spec { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: #fff; }
+  .spec .spname { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 8px; }
+  .spec .big-candal { font-family: 'Candal', serif; font-size: 30px; color: var(--ink); line-height: 1.1; }
+  .spec .big-manrope { font-family: 'Manrope'; font-weight: 700; font-size: 26px; color: var(--ink); }
+  .spec .glyphs { margin-top: 8px; font-size: 13px; color: var(--ink-soft); }
+
+  /* Overview split cards */
+  .own-do { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--ink); color: #fff; font-size: 13.5px; font-weight: 700; padding: 11px 20px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 90; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  footer { max-width: var(--maxw); margin: 0 auto; padding: 30px 28px 60px; border-top: 1px solid var(--line); color: var(--ink-faint); font-size: 13px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  footer .logo-img { height: 26px; width: auto; }
+
+  /* Load reveal */
+  .panel.active .doc-title, .panel.active .doc-sub, .panel.active .intro-list, .panel.active section.sec { animation: rise .5s ease both; }
+  .panel.active .doc-sub { animation-delay: .04s; }
+  .panel.active .intro-list { animation-delay: .08s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; scroll-behavior: auto; } }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; gap: 0; }
+    .sidenav { display: none; }
+    .content { padding-top: 34px; }
+    .two-col, .own-do, .specimen, .logo-tiles { grid-template-columns: 1fr; }
+    .swatches { grid-template-columns: repeat(2, 1fr); }
+    .doc-title { font-size: 32px; }
+    .topbar-inner { padding: 0 18px; }
+    .layout { padding: 0 18px; }
+    .brand .kicker { display: none; }
+  }
+</style>
+</head>
+<body data-tab="brand">
+
+  <!-- Top bar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <img class="logo-img" src="assets/basecamp-horizontal-black.png" alt="Basecamp, powered by Elevation">
+        <span class="kicker">Host Kit</span>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-panel="brand" role="tab">Brand Kit</button>
+        <button class="tab" data-panel="event" role="tab">Event Kit</button>
+      </nav>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- Side nav -->
+    <aside class="sidenav">
+      <div class="nav-label" id="navLabel">Brand Kit</div>
+      <ul class="toc" id="toc"></ul>
+    </aside>
+
+    <main class="content">
+
+      <!-- ============ BRAND KIT ============ -->
+      <section class="panel active" id="panel-brand">
+        <h1 class="doc-title">Brand Kit for Hosts</h1>
+        <p class="doc-sub">How to position, design, and promote your event for Basecamp.</p>
+        <ul class="intro-list">
+          <li>Position your event as part of Basecamp, not a standalone</li>
+          <li>Make creatives in line with the Basecamp visual identity</li>
+          <li>Promote your event for stronger visibility</li>
+        </ul>
+
+        <section class="sec" id="b-positioning" data-title="Brand positioning">
+          <div class="sec-head"><span class="sec-num">1</span><h2>Brand positioning</h2></div>
+          <p><strong>What Basecamp is:</strong> a community-powered tech week in Bengaluru bringing the entire ecosystem together. It's free for the community and powered by the community.</p>
+          <p><strong>How to position your event:</strong> frame it as your moment inside Basecamp. You're creating one of the rooms that makes the week memorable for builders.</p>
+          <div class="callout">
+            <div class="co-title">Key messaging points</div>
+            <p>Use these to frame your promotions and remind people why Basecamp is worth showing up for.</p>
+            <ul class="body-list" style="margin-top:6px;">
+              <li>For one week in August, the whole ecosystem is in one city. Your event is a reason for the right people to be in the same room at the same time.</li>
+              <li>This is not a conference and there are no keynotes to sit through. Every room is built so people leave with something they didn't walk in with.</li>
+              <li>Basecamp exists for the conversations that generally can't happen over email or a video call.</li>
+              <li>Basecamp is woven into Bengaluru, and lives in the city's cafes, parks, and neighbourhoods.</li>
+            </ul>
+          </div>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title"><span class="pip"></span>Event ethos reminders</div>
+              <ul class="body-list">
+                <li>Your event is <strong>not</strong> a sales pitch or a product showcase.</li>
+                <li>People should leave having gained something real.</li>
+                <li>Basecamp is not a conference, so build for energy and connection.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="pip"></span>What to avoid</div>
+              <ul class="body-list">
+                <li>Promotional framing for your brand</li>
+                <li>Generic "networking event" language with no clear takeaway</li>
+                <li>Overpromising outcomes you might not be able to deliver</li>
+                <li>Positioning Basecamp as a sponsor or yourself as the headline of the week</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="b-luma" data-title="Luma page">
+          <div class="sec-head"><span class="sec-num">2</span><h2>Luma page structure and best practices</h2></div>
+          <p>Sign-ups will come directly from your Luma page and we'll help amplify it for stronger visibility. Make it clear and skimmable to give people clarity on what they can expect from your event. Here's a reference structure to frame your Luma page.</p>
+          <h3>Event title</h3>
+          <ul class="body-list">
+            <li>Go for a specific title instead of a clever-but-vague one. Folks should know what it is in one line. A good format to follow: <code>[What it is] + [the angle or who it's for]</code>.</li>
+          </ul>
+          <ul class="body-list sub-bullets">
+            <li><strong>Good:</strong> "Building AI products that ship: a hands-on session for early founders."</li>
+            <li><strong>Weak:</strong> "The Future of AI" or "Founder Mixer."</li>
+          </ul>
+          <h3>Short description (the hook, first 1 to 2 lines)</h3>
+          <ul class="body-list">
+            <li>One or two lines on what this is and why someone should give up their evening for it. Lead with the value you aim to deliver.</li>
+          </ul>
+          <h3>Suggested Luma page structure</h3>
+          <ol class="body-list">
+            <li><strong>Hook:</strong> the short description above.</li>
+            <li><strong>What to expect:</strong> the format and flow (talk, workshop, roundtable, dinner). Set the vibe.</li>
+            <li><strong>Who it's for:</strong> help the right people self-select in.</li>
+            <li><strong>What you'll leave with:</strong> the concrete takeaway.</li>
+            <li><strong>Host intro:</strong> one or two lines on who's running it and why you.</li>
+            <li><strong>Logistics:</strong> date, time, venue or area, and anything to bring.</li>
+            <li><strong>Basecamp boilerplate:</strong> the standard block below.</li>
+          </ol>
+          <h3>Basecamp plug (add this at the bottom of your Luma page)</h3>
+          <div class="quote">
+            <span class="q-tag">Paste this</span>
+            This event is part of Basecamp, a community-powered tech week in Bengaluru bringing founders, builders, and operators together. Basecamp is free for the community and powered by the community.
+            <br><button class="copy-btn" data-copy="This event is part of Basecamp, a community-powered tech week in Bengaluru bringing founders, builders, and operators together. Basecamp is free for the community and powered by the community.">Copy plug</button>
+          </div>
+          <h3>Best practices</h3>
+          <ul class="body-list">
+            <li>Lead with the value, put logistics lower down.</li>
+            <li>Write to one person, not a crowd. "You'll leave with" instead of "Attendees will."</li>
+            <li>Set the vibe honestly: a dinner, a workshop, and a talk each attract different people.</li>
+          </ul>
+        </section>
+
+        <section class="sec" id="b-creative" data-title="Creative guidelines">
+          <div class="sec-head"><span class="sec-num">3</span><h2>Creative guidelines</h2></div>
+          <p>Use these so your creatives read as part of Basecamp.</p>
+          <h3>Colours — 4 primary, 2 secondary</h3>
+          <p>Pair them on an <strong>80-20 rule</strong>: one colour dominant, one accent. Click any swatch to copy its hex.</p>
+          <div class="swatches" id="swatches">
+            <div class="swatch" data-hex="#6EC1FF"><div class="chip" style="background:#6EC1FF"></div><div class="meta"><div class="nm">Blue</div><div class="hx">#6EC1FF<span class="cp">copy</span></div></div></div>
+            <div class="swatch" data-hex="#F77B4B"><div class="chip" style="background:#F77B4B"></div><div class="meta"><div class="nm">Orange</div><div class="hx">#F77B4B<span class="cp">copy</span></div></div></div>
+            <div class="swatch" data-hex="#9547F3"><div class="chip" style="background:#9547F3"></div><div class="meta"><div class="nm">Purple</div><div class="hx">#9547F3<span class="cp">copy</span></div></div></div>
+            <div class="swatch" data-hex="#99FFC2"><div class="chip" style="background:#99FFC2"></div><div class="meta"><div class="nm">Green</div><div class="hx">#99FFC2<span class="cp">copy</span></div></div></div>
+            <div class="swatch" data-hex="#FFE948"><div class="chip" style="background:#FFE948"></div><div class="meta"><div class="nm">Yellow <span style="color:var(--ink-faint);font-weight:600">· secondary</span></div><div class="hx">#FFE948<span class="cp">copy</span></div></div></div>
+            <div class="swatch" data-hex="#F5F5F5"><div class="chip" style="background:#F5F5F5;border-bottom:1px solid var(--line)"></div><div class="meta"><div class="nm">Off-white <span style="color:var(--ink-faint);font-weight:600">· secondary</span></div><div class="hx">#F5F5F5<span class="cp">copy</span></div></div></div>
+          </div>
+          <p style="font-size:14px;">Each primary has a darker accent version for text or darker elements sitting on that shade.</p>
+          <h3>Fonts</h3>
+          <div class="specimen">
+            <div class="spec"><div class="spname">Candal · Titles & headings</div><div class="big-candal">Building the frontier</div><div class="glyphs">AaBbCc 0123</div></div>
+            <div class="spec"><div class="spname">Manrope · Body copy</div><div class="big-manrope">The whole ecosystem, one week.</div><div class="glyphs">AaBbCc 0123</div></div>
+          </div>
+          <p style="font-size:14px;margin-top:14px;">Download the font files:</p>
+          <div class="dl-fonts">
+            <a class="dl-font" href="fonts/Candal-Regular.ttf" download>
+              <div class="df-spec" style="font-family:'Candal',serif;">Candal</div>
+              <div class="df-row"><div><div class="df-name">Candal Regular</div><div class="df-file">Candal-Regular.ttf</div></div><span class="df-icon">↓</span></div>
+            </a>
+            <a class="dl-font" href="fonts/Manrope-Regular.ttf" download>
+              <div class="df-spec" style="font-family:'Manrope';font-weight:400;">Manrope</div>
+              <div class="df-row"><div><div class="df-name">Manrope Regular</div><div class="df-file">Manrope-Regular.ttf</div></div><span class="df-icon">↓</span></div>
+            </a>
+            <a class="dl-font" href="fonts/Manrope-Medium.ttf" download>
+              <div class="df-spec" style="font-family:'Manrope';font-weight:500;">Manrope</div>
+              <div class="df-row"><div><div class="df-name">Manrope Medium</div><div class="df-file">Manrope-Medium.ttf</div></div><span class="df-icon">↓</span></div>
+            </a>
+            <a class="dl-font" href="fonts/Manrope-Bold.ttf" download>
+              <div class="df-spec" style="font-family:'Manrope';font-weight:700;">Manrope</div>
+              <div class="df-row"><div><div class="df-name">Manrope Bold</div><div class="df-file">Manrope-Bold.ttf</div></div><span class="df-icon">↓</span></div>
+            </a>
+          </div>
+          <h3>Logos</h3>
+          <div class="logo-tiles">
+            <div class="logo-tile light"><img src="assets/basecamp-horizontal-black.png" alt="Basecamp logo, dark, on light background"></div>
+            <div class="logo-tile dark"><img src="assets/basecamp-horizontal-white.png" alt="Basecamp logo, white, on dark background"></div>
+          </div>
+          <ul class="body-list">
+            <li>Available as horizontal and stacked lockups, each in dark and white, with "Powered by Elevation".</li>
+            <li>Give the logo clear space, don't stretch, recolour, or add effects.</li>
+            <li>Use the white logo on dark or coloured backgrounds, the dark logo on light ones.</li>
+          </ul>
+          <p style="font-size:14px;margin-top:14px;">Download the logo files:</p>
+          <div class="dl-grid">
+            <a class="dl" href="assets/basecamp-horizontal-black.png" download>
+              <span class="dl-prev light"><img src="assets/basecamp-horizontal-black.png" alt=""></span>
+              <span class="dl-meta"><span class="dl-name">Horizontal · Dark</span><span class="dl-file">basecamp-horizontal-black.png</span></span>
+              <span class="dl-icon">↓</span>
+            </a>
+            <a class="dl" href="assets/basecamp-horizontal-white.png" download>
+              <span class="dl-prev dark"><img src="assets/basecamp-horizontal-white.png" alt=""></span>
+              <span class="dl-meta"><span class="dl-name">Horizontal · White</span><span class="dl-file">basecamp-horizontal-white.png</span></span>
+              <span class="dl-icon">↓</span>
+            </a>
+            <a class="dl" href="assets/basecamp-stacked-black.png" download>
+              <span class="dl-prev light"><img src="assets/basecamp-stacked-black.png" alt=""></span>
+              <span class="dl-meta"><span class="dl-name">Stacked · Dark</span><span class="dl-file">basecamp-stacked-black.png</span></span>
+              <span class="dl-icon">↓</span>
+            </a>
+            <a class="dl" href="assets/basecamp-stacked-white.png" download>
+              <span class="dl-prev dark"><img src="assets/basecamp-stacked-white.png" alt=""></span>
+              <span class="dl-meta"><span class="dl-name">Stacked · White</span><span class="dl-file">basecamp-stacked-white.png</span></span>
+              <span class="dl-icon">↓</span>
+            </a>
+          </div>
+          <h3>Reference images and motifs</h3>
+          <p class="fig-note">Explore approved visuals, motifs, and reference creatives here: <a href="#" id="figmaLink">Figma link (to be added)</a>.</p>
+          <h3>Direction</h3>
+          <ul class="body-list">
+            <li>Pick one dominant colour per creative and commit to it.</li>
+            <li>Keep it clean and bold. Big type, lots of space, one clear message per creative.</li>
+            <li>When in doubt, look at what's already on the Basecamp handles and match that energy.</li>
+          </ul>
+          <div class="callout" style="margin-top:20px;">
+            <div class="co-title">📦 Full assets</div>
+            <p>The complete Basecamp Brand Kit, with the full visual system, is available as a PDF: <a href="assets/Basecamp-Brand-Kit.pdf" download>Download the Brand Kit PDF (3.7 MB)</a>.</p>
+          </div>
+        </section>
+
+        <section class="sec" id="b-promotion" data-title="Promotion guidelines">
+          <div class="sec-head"><span class="sec-num">4</span><h2>Promotion guidelines</h2></div>
+          <h3>Where to promote</h3>
+          <ul class="body-list">
+            <li>Your own social channels first and most often</li>
+            <li>Your personal network: WhatsApp groups, community Slacks, and relevant circles</li>
+            <li>Your Luma page, submitted to the Basecamp calendar so it shows up in the week's lineup</li>
+          </ul>
+          <h3>Basecamp channels to tag</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Platform</th><th>Basecamp</th></tr></thead>
+              <tbody>
+                <tr><td>LinkedIn</td><td><a href="https://www.linkedin.com/showcase/basecampblr/about/" target="_blank" rel="noopener">Basecamp</a></td></tr>
+                <tr><td>X</td><td><a href="https://x.com/basecampblr" target="_blank" rel="noopener">@basecampblr</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:16px;"><strong>What amplification support looks like</strong> (more in Support from Basecamp, below): we reshare and interact with your tagged posts from Basecamp channels, and feature your event in the agenda, website, and newsletter.</p>
+        </section>
+
+        <section class="sec" id="b-checklist" data-title="Promotion checklist">
+          <div class="sec-head"><span class="sec-num">5</span><h2>Promotion checklist</h2></div>
+          <div class="card">
+            <ul class="checklist" data-cl="promo">
+              <li><label><input type="checkbox" id="p1"><span class="box"></span><span class="txt">Take the Luma page live with the Basecamp mention at the bottom</span></label></li>
+              <li><label><input type="checkbox" id="p2"><span class="box"></span><span class="txt">Submit the Luma page to the Basecamp calendar</span></label></li>
+              <li><label><input type="checkbox" id="p3"><span class="box"></span><span class="txt">Use creatives from the Basecamp visual identity</span></label></li>
+              <li><label><input type="checkbox" id="p4"><span class="box"></span><span class="txt">Publish an announcement post and tag Basecamp</span></label></li>
+              <li><label><input type="checkbox" id="p5"><span class="box"></span><span class="txt">Post at least one reminder post before the day</span></label></li>
+              <li><label><input type="checkbox" id="p6"><span class="box"></span><span class="txt">Share a day-of post, tagging Basecamp</span></label></li>
+              <li><label><input type="checkbox" id="p7"><span class="box"></span><span class="txt">Lead copy with value instead of a pitch</span></label></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="sec" id="b-support" data-title="Support from Basecamp">
+          <div class="sec-head"><span class="sec-num">6</span><h2>Support from Basecamp</h2></div>
+          <ul class="body-list">
+            <li>We feature your event in the <strong>Basecamp agenda and website</strong>.</li>
+            <li>We share it on the <strong>Basecamp newsletter</strong> to make it visible to our community.</li>
+            <li>We <strong>amplify and interact</strong> with your tagged posts from Basecamp social channels.</li>
+          </ul>
+          <div class="callout">
+            <div class="co-title">What "amplification" means</div>
+            <p>To drive visibility for your event, we'll reshare, comment on, and boost your posts. Plus, we'll give your event a place in the week's lineup and communications going out from the Basecamp handles.</p>
+          </div>
+        </section>
+      </section>
+
+      <!-- ============ EVENT KIT ============ -->
+      <section class="panel" id="panel-event">
+        <h1 class="doc-title">Event Kit for Hosts</h1>
+        <p class="doc-sub">A practical playbook for running a great event at Basecamp.</p>
+
+        <section class="sec" id="e-overview" data-title="Overview">
+          <div class="sec-head"><span class="sec-num">1</span><h2>Overview</h2></div>
+          <p>We're pumped to have you on board to host an event at Basecamp. You have full autonomy over how your event(s) run. This kit covers what to do before, during, and after your event, and where we can help.</p>
+          <div class="own-do">
+            <div class="card">
+              <div class="card-title"><span class="pip"></span>You own</div>
+              <ul class="body-list">
+                <li><strong>Logistics:</strong> venue, setup, timing, food, anything the day needs to work.</li>
+                <li><strong>Experience:</strong> the format, the flow, and the room for the session.</li>
+                <li><strong>Attendance:</strong> getting the right people there and filling the room.</li>
+                <li><strong>Content:</strong> photos, videos, insights, and the recap from your event.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="pip"></span>We will</div>
+              <ul class="body-list">
+                <li>Feature your event in the Basecamp agenda and website.</li>
+                <li>Share it on the Basecamp newsletter that goes to our community.</li>
+                <li>Amplify and interact with your posts from Basecamp social channels.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="e-before" data-title="Before the event">
+          <div class="sec-head"><span class="sec-num">2</span><h2>Before the event</h2></div>
+          <ul class="body-list">
+            <li><strong>Publish in the lead-up:</strong> Put up at least one post announcing your event before the day. Tag @Basecamp on LinkedIn and @basecampblr on X so we can amplify it and help drive sign-ups.</li>
+            <li><strong>Take your Luma link live:</strong> Create an event page on Luma, and submit it to the <a href="https://luma.com/basecampblr" target="_blank" rel="noopener">Basecamp calendar</a> once it goes live.</li>
+            <li><strong>Plan for capturing content:</strong> Assign someone to take photos, videos, and notes during the event.</li>
+            <li><strong>Keep us in the loop:</strong> If anything major changes (timing, venue, format), let us know so the agenda stays accurate.</li>
+          </ul>
+        </section>
+
+        <section class="sec" id="e-during" data-title="During the event">
+          <div class="sec-head"><span class="sec-num">3</span><h2>During the event</h2></div>
+          <ul class="body-list">
+            <li><strong>Run the experience well:</strong> Start close to the designated time, keep the energy up, and make sure people leave having learned something, met someone, or solved something they walked in with.</li>
+            <li><strong>Capture good photos:</strong> A handful of strong shots beats fifty average ones. Grab a few different types of shots, see our tips below for inspiration.</li>
+            <li><strong>Post at least once on the day:</strong> A story, a quick photo, a short clip. Day-of posts get the most reach, and they let us amplify while the event is still live.</li>
+            <li><strong>Tag Basecamp:</strong> Tag Basecamp on anything you post, so we can push it from our side in real time.</li>
+          </ul>
+        </section>
+
+        <section class="sec" id="e-after" data-title="After the event">
+          <div class="sec-head"><span class="sec-num">4</span><h2>After the event</h2></div>
+          <p>Momentum fades fast, so the sooner you post an event recap, the better.</p>
+          <ul class="body-list">
+            <li><strong>Post a recap promptly</strong> (ideally within 24 to 48 hours): A short thank-you, a couple of the best photos, one line on what happened.</li>
+            <li><strong>Send us your best content:</strong> Share your best photos and clips in a drive folder for us to feature them in recap posts on our socials. Be sure to add a doc capturing the insights and vibe from the session.</li>
+          </ul>
+        </section>
+
+        <section class="sec" id="e-photos" data-title="Capturing photos & content">
+          <div class="sec-head"><span class="sec-num">5</span><h2>Capturing good photos and content</h2></div>
+          <p>Even without a professional crew or camera, you can take a few great shots.</p>
+          <div class="two-col">
+            <div class="card">
+              <div class="card-title"><span class="pip"></span>What to capture</div>
+              <ul class="body-list">
+                <li>The host or speaker mid-moment</li>
+                <li>People connecting in small groups</li>
+                <li>A full, lively room, plus shots of the space and setup</li>
+                <li>A short video clip or two (10 to 30 seconds) showing the vibe or collecting attendee feedback</li>
+              </ul>
+            </div>
+            <div class="card">
+              <div class="card-title"><span class="pip"></span>Quick quality checklist</div>
+              <ul class="body-list">
+                <li>Shoot in landscape and portrait both, so posts work everywhere</li>
+                <li>Find good light, face people toward windows or lights, avoid harsh backlight</li>
+                <li>Grab shots throughout, not just at the end when the room has thinned out</li>
+              </ul>
+            </div>
+          </div>
+          <div class="callout">
+            <div class="co-title">📒 Use the Basecamp Brand Kit</div>
+            <p>For any graphics, overlays, or slides, use our Brand Kit so your event stays visually part of Basecamp. It has the logos, colours, fonts, and reference visuals you'll need.</p>
+            <p><a href="#" data-goto="brand">Open the Brand Kit →</a></p>
+          </div>
+        </section>
+
+        <section class="sec" id="e-amplify" data-title="Amplifying on socials">
+          <div class="sec-head"><span class="sec-num">6</span><h2>Amplifying on socials with Basecamp</h2></div>
+          <p>When you tag us, we get notified and can interact and amplify.</p>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>Platform</th><th>Basecamp</th></tr></thead>
+              <tbody>
+                <tr><td>LinkedIn</td><td><a href="https://www.linkedin.com/showcase/basecampblr/about/" target="_blank" rel="noopener">Basecamp</a></td></tr>
+                <tr><td>X</td><td><a href="https://x.com/basecampblr" target="_blank" rel="noopener">@basecampblr</a></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p style="margin-top:16px;"><strong>Positioning, in one line:</strong> your event is part of Basecamp, a tech week in Bengaluru where the whole ecosystem comes together.</p>
+          <div class="two-col">
+            <div class="card do">
+              <div class="dd-title"><span class="mk">✓</span>Do</div>
+              <ul class="dd-list">
+                <li>Tag us on both the announcement and the day-of posts.</li>
+                <li>Keep captions about the value and the room, not a sales pitch.</li>
+                <li>Reshare our amplification to your own story.</li>
+              </ul>
+            </div>
+            <div class="card dont">
+              <div class="dd-title"><span class="mk">✕</span>Don't</div>
+              <ul class="dd-list">
+                <li>Position it as a product pitch or a promotion.</li>
+                <li>Post everything a week later with no day-of presence.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec" id="e-checklist" data-title="Quick reference checklist">
+          <div class="sec-head"><span class="sec-num">7</span><h2>Quick reference checklist</h2></div>
+          <div class="card">
+            <div class="cl-group">
+              <div class="cl-label">Before the event</div>
+              <ul class="checklist" data-cl="qref">
+                <li><label><input type="checkbox" id="q1"><span class="box"></span><span class="txt">Publish an announcement post tagging Basecamp</span></label></li>
+                <li><label><input type="checkbox" id="q2"><span class="box"></span><span class="txt">Release a Luma page and submit to the Basecamp calendar</span></label></li>
+                <li><label><input type="checkbox" id="q3"><span class="box"></span><span class="txt">Assign and brief a content person for capturing the event</span></label></li>
+                <li><label><input type="checkbox" id="q4"><span class="box"></span><span class="txt">Loop us in on any major changes (timing, venue, format)</span></label></li>
+              </ul>
+            </div>
+            <div class="cl-group">
+              <div class="cl-label">Day of the event</div>
+              <ul class="checklist">
+                <li><label><input type="checkbox" id="q5"><span class="box"></span><span class="txt">Post at least once during the event, with tags</span></label></li>
+                <li><label><input type="checkbox" id="q6"><span class="box"></span><span class="txt">Take photos and clips throughout the session</span></label></li>
+              </ul>
+            </div>
+            <div class="cl-group">
+              <div class="cl-label">After the event</div>
+              <ul class="checklist">
+                <li><label><input type="checkbox" id="q7"><span class="box"></span><span class="txt">Post a recap and tag Basecamp</span></label></li>
+                <li><label><input type="checkbox" id="q8"><span class="box"></span><span class="txt">Upload the best photos and clips in a drive folder</span></label></li>
+                <li><label><input type="checkbox" id="q9"><span class="box"></span><span class="txt">Share a short recap of the event with us</span></label></li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </section>
+
+    </main>
+  </div>
+
+  <footer>
+    <img class="logo-img" src="assets/basecamp-horizontal-black.png" alt="Basecamp, powered by Elevation">
+    <span>Host Kit &nbsp;·&nbsp; A community-powered tech week in Bengaluru.</span>
+  </footer>
+
+  <div class="toast" id="toast">Copied</div>
+
+<script>
+  const body = document.body;
+  const tocEl = document.getElementById('toc');
+  const navLabel = document.getElementById('navLabel');
+  const panels = { brand: document.getElementById('panel-brand'), event: document.getElementById('panel-event') };
+  let observer;
+
+  function buildTOC(tab) {
+    const panel = panels[tab];
+    const secs = panel.querySelectorAll('section.sec');
+    tocEl.innerHTML = '';
+    navLabel.textContent = tab === 'brand' ? 'Brand Kit' : 'Event Kit';
+    secs.forEach(s => {
+      const a = document.createElement('a');
+      a.href = '#' + s.id;
+      a.textContent = s.dataset.title;
+      a.dataset.target = s.id;
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        document.getElementById(s.id).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      tocEl.appendChild(a);
+    });
+    setupSpy(secs);
+  }
+
+  function setupSpy(secs) {
+    if (observer) observer.disconnect();
+    observer = new IntersectionObserver((entries) => {
+      entries.forEach(en => {
+        if (en.isIntersecting) {
+          const id = en.target.id;
+          tocEl.querySelectorAll('a').forEach(a => a.classList.toggle('active', a.dataset.target === id));
+        }
+      });
+    }, { rootMargin: '-20% 0px -70% 0px', threshold: 0 });
+    secs.forEach(s => observer.observe(s));
+  }
+
+  function switchTab(tab) {
+    body.dataset.tab = tab;
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.panel === tab));
+    Object.entries(panels).forEach(([k, p]) => p.classList.toggle('active', k === tab));
+    buildTOC(tab);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.panel)));
+  document.querySelectorAll('[data-goto]').forEach(el => el.addEventListener('click', (e) => { e.preventDefault(); switchTab(el.dataset.goto); }));
+
+  // Toast helper
+  const toast = document.getElementById('toast');
+  let toastT;
+  function showToast(msg) {
+    toast.textContent = msg; toast.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove('show'), 1400);
+  }
+
+  // Copy buttons (boilerplate)
+  document.querySelectorAll('.copy-btn').forEach(b => b.addEventListener('click', () => {
+    navigator.clipboard.writeText(b.dataset.copy).then(() => showToast('Boilerplate copied'));
+  }));
+
+  // Swatch copy
+  document.querySelectorAll('.swatch').forEach(s => s.addEventListener('click', () => {
+    navigator.clipboard.writeText(s.dataset.hex).then(() => showToast(s.dataset.hex + ' copied'));
+  }));
+
+  // Checkbox persistence
+  document.querySelectorAll('.checklist input[type=checkbox]').forEach(cb => {
+    const key = 'bc-host-' + cb.id;
+    if (localStorage.getItem(key) === '1') cb.checked = true;
+    cb.addEventListener('change', () => localStorage.setItem(key, cb.checked ? '1' : '0'));
+  });
+
+  buildTOC('brand');
+</script>
+</body>
+</html>
